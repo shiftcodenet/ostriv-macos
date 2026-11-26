@@ -46,7 +46,7 @@ echo "Install folder: $OSTRIV_HOME"
 mkdir -p "$OSTRIV_HOME/downloads" "$OSTRIV_HOME/logs"
 
 step "Launch scripts"
-cp "$SRC/env.sh" "$SRC/play-ostriv.sh" "$SRC/Play Ostriv.command" "$OSTRIV_HOME/"
+cp "$SRC/play-ostriv.sh" "$SRC/Play Ostriv.command" "$OSTRIV_HOME/"
 # Pin the install folder in the copied env.sh. ${(q)...} quotes it for the shell, so any path works
 # (spaces, &, |, quotes) — unlike a sed replacement.
 env_lines=("${(@f)$(<"$SRC/env.sh")}")

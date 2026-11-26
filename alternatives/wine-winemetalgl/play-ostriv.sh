@@ -32,10 +32,12 @@ steam_has_stale_game() {
 }
 
 # Installed = the game files exist and Steam's manifest says "fully installed" (StateFlags 4).
-# The manifest outlives Steam's log rotation; the log line is kept as a fallback.
+# The manifest is authoritative (it survives log rotation and knows about pending updates);
+# the log line is only a fallback when the manifest is missing.
 game_installed() {
     [[ -f "$GAME_DIR/ostriv.exe" ]] || return 1
-    grep -qE '"StateFlags"[[:space:]]+"4"' "$MANIFEST" 2>/dev/null && return 0
+    local flags=$(sed -nE 's/^[[:space:]]*"StateFlags"[[:space:]]+"([0-9]+)".*/\1/p' "$MANIFEST" 2>/dev/null)
+    [[ -n "$flags" ]] && { [[ "$flags" == 4 ]]; return; }
     grep -q 'AppID 773790 state changed : Fully Installed' "$CONTENT_LOG" 2>/dev/null
 }
 
