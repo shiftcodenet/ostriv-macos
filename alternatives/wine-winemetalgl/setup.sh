@@ -17,6 +17,8 @@ WINE_SHA256="b50dc50ec7f41d58b115a6b685d4d1315ba3c797bd3aa0f49213f2703cb82388"
 WMGL_VERSION="3.9.0"
 WMGL_BASE="https://github.com/metalsharp/WineMetalGL/releases/download/winemetalgl-$WMGL_VERSION"
 WMGL_PKG="winemetalgl-$WMGL_VERSION-x86_64"
+# Pinned here (not read from the release's SHA256SUMS.txt), so a replaced release asset is rejected.
+WMGL_SHA256="1c17a7f412977250e22c2c36a003809350dee66be33679213a3cee1847d72513"
 
 STEAM_SETUP_URL="https://cdn.cloudflare.steamstatic.com/client/installer/SteamSetup.exe"
 
@@ -45,7 +47,13 @@ mkdir -p "$OSTRIV_HOME/downloads" "$OSTRIV_HOME/logs"
 
 step "Launch scripts"
 cp "$SRC/env.sh" "$SRC/play-ostriv.sh" "$SRC/Play Ostriv.command" "$OSTRIV_HOME/"
-sed -i '' "s|^OSTRIV_HOME=.*|OSTRIV_HOME=\"$OSTRIV_HOME\"|" "$OSTRIV_HOME/env.sh"
+# Pin the install folder in the copied env.sh. ${(q)...} quotes it for the shell, so any path works
+# (spaces, &, |, quotes) — unlike a sed replacement.
+env_lines=("${(@f)$(<"$SRC/env.sh")}")
+for i in {1..$#env_lines}; do
+    [[ "${env_lines[i]}" == OSTRIV_HOME=* ]] && env_lines[i]="OSTRIV_HOME=${(q)OSTRIV_HOME}"
+done
+print -rl -- "${env_lines[@]}" > "$OSTRIV_HOME/env.sh"
 chmod +x "$OSTRIV_HOME/play-ostriv.sh" "$OSTRIV_HOME/Play Ostriv.command"
 source "$OSTRIV_HOME/env.sh"
 
@@ -76,9 +84,8 @@ WMGL_DIR="$OSTRIV_HOME/downloads/winemetalgl"
 if [[ ! -f "$WINE_BIN/../lib/wine/x86_64-unix/winemetalgl.so" ]] || \
    ! grep -q '"opengl32"="native"' "$WINEPREFIX/user.reg" 2>/dev/null; then
     mkdir -p "$WMGL_DIR"
-    curl -fsSL -o "$WMGL_DIR/SHA256SUMS.txt" "$WMGL_BASE/SHA256SUMS.txt"
     curl -fL --progress-bar -o "$WMGL_DIR/$WMGL_PKG.tar.gz" "$WMGL_BASE/$WMGL_PKG.tar.gz"
-    check_sha "$WMGL_DIR/$WMGL_PKG.tar.gz" "$(awk -v f="$WMGL_PKG.tar.gz" '$2==f{print $1}' "$WMGL_DIR/SHA256SUMS.txt")"
+    check_sha "$WMGL_DIR/$WMGL_PKG.tar.gz" "$WMGL_SHA256"
     tar -xzf "$WMGL_DIR/$WMGL_PKG.tar.gz" -C "$WMGL_DIR"
     rm -f "$WMGL_DIR/$WMGL_PKG.tar.gz"
     # Installs winemetalgl.* into Wine's lib/wine, opengl32.dll into the prefix, and opengl32=native.

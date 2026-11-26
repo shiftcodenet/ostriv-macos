@@ -9,6 +9,7 @@ STEAM_DIR="$WINEPREFIX/drive_c/Program Files (x86)/Steam"
 CONN_LOG="$STEAM_DIR/logs/connection_log.txt"
 GP_LOG="$STEAM_DIR/logs/gameprocess_log.txt"
 CONTENT_LOG="$STEAM_DIR/logs/content_log.txt"
+MANIFEST="$STEAM_DIR/steamapps/appmanifest_773790.acf"
 GAME_DIR="$STEAM_DIR/steamapps/common/Ostriv"
 LOGS="$OSTRIV_HOME/logs"
 mkdir -p "$LOGS"
@@ -30,8 +31,12 @@ steam_has_stale_game() {
     grep -E 'AppID 773790 (adding PID|no longer tracking)' "$GP_LOG" 2>/dev/null | tail -1 | grep -q 'adding PID'
 }
 
+# Installed = the game files exist and Steam's manifest says "fully installed" (StateFlags 4).
+# The manifest outlives Steam's log rotation; the log line is kept as a fallback.
 game_installed() {
-    [[ -f "$GAME_DIR/ostriv.exe" ]] && grep -q 'AppID 773790 state changed : Fully Installed' "$CONTENT_LOG" 2>/dev/null
+    [[ -f "$GAME_DIR/ostriv.exe" ]] || return 1
+    grep -qE '"StateFlags"[[:space:]]+"4"' "$MANIFEST" 2>/dev/null && return 0
+    grep -q 'AppID 773790 state changed : Fully Installed' "$CONTENT_LOG" 2>/dev/null
 }
 
 restart_steam() {
@@ -50,6 +55,9 @@ restart_steam() {
     echo
     echo "Signing in. If Steam Guard is on, approve the sign-in in the Steam mobile app."
     echo "The Steam window may be black — that's expected, leave it alone."
+    # Steam's window renders black under Wine, so the password can't be typed into it and has to go
+    # through -login. It is never written to disk, but while Steam runs it is visible in the process
+    # list to other users of this Mac (see README).
     (wine "C:\\Program Files (x86)\\Steam\\steam.exe" -silent -cef-disable-gpu -cef-disable-gpu-compositing \
         -login "$STEAM_USER" "$STEAM_PASS" > "$LOGS/steam.log" 2>&1 &)
     unset STEAM_PASS

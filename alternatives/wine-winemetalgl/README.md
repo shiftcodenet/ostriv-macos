@@ -20,7 +20,9 @@ Tested on MacBook Pro M1 (8 GB), macOS 27.2, Ostriv 0.5.9.65 (Steam), November 2
   and WineMetalGL all run x86 code through Rosetta), and the game (~5–6 GB with textures, unified
   memory) plus Wine/Steam (~2 GB) don't fit into 8 GB. A faster Mac with more memory should do better;
 - ⚠️ the Windows Steam window renders black under this Wine, so sign-in goes through the command
-  line (`steam.exe -login`); the launcher asks for the password with hidden input and never stores it.
+  line (`steam.exe -login`); the launcher asks for the password with hidden input and never stores it, but while Steam runs
+  the password is visible in the process list (`ps`) to other users of this Mac — use it on a Mac
+  only you sign in to.
 
 If you own CrossOver, the main patcher is the better-tested and faster option.
 
